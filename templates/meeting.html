@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Start Meeting Recording</h2>
+
+<button id="startBtn">Start Recording</button>
+<button id="stopBtn" disabled>Stop Recording</button>
+
+<br><br>
+
+<h3>Transcript:</h3>
+<div id="transcriptBox" style="border:1px solid #ccc; padding:10px; min-height:50px;"></div>
+
+<br>
+<a href="/dashboard">Back to Dashboard</a>
+
+<script>
+let mediaRecorder;
+let audioChunks = [];
+let stream;
+
+const startBtn = document.getElementById("startBtn");
+const stopBtn = document.getElementById("stopBtn");
+const transcriptBox = document.getElementById("transcriptBox");
+
+startBtn.onclick = async () => {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+
+        mediaRecorder.start();
+
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+
+        mediaRecorder.ondataavailable = event => {
+            if (event.data.size > 0) {
+                audioChunks.push(event.data);
+            }
+        };
+
+    } catch (error) {
+        alert("Microphone access denied or not available.");
+        console.error(error);
+    }
+};
+
+stopBtn.onclick = () => {
+    mediaRecorder.stop();
+
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+
+    mediaRecorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunks, { type: "audio/webm" });
+
+        const formData = new FormData();
+        formData.append("audio", audioBlob, "recorded.webm");
+
+        try {
+            const response = await fetch("/upload", {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await response.json();
+
+            transcriptBox.innerText = data.text || "No transcript received.";
+
+        } catch (error) {
+            transcriptBox.innerText = "Error uploading audio.";
+            console.error(error);
+        }
+
+        // Stop microphone completely
+        stream.getTracks().forEach(track => track.stop());
+    };
+};
+</script>
+
+{% endblock %}

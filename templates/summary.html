@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Meeting Summary</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <h2>Meeting Summary</h2>
+
+    <div class="summary-container">
+
+        <h3>Full Transcript</h3>
+        <div class="box">
+            <p>{{ transcript }}</p>
+        </div>
+
+        <h3>AI Generated Summary</h3>
+        <div class="box">
+            <p>{{ summary }}</p>
+        </div>
+
+        <br>
+
+        <a href="{{ url_for('summary.download_pdf', meeting_id=meeting_id) }}">
+            <button>Download Summary as PDF</button>
+        </a>
+
+        <br><br>
+
+        <a href="/dashboard">
+            <button>Back to Dashboard</button>
+        </a>
+
+    </div>
+
+</body>
+</html>
